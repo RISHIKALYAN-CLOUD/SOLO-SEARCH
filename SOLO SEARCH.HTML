@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solo Web – Monarch Mode</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Rajdhani:wght@500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --system-blue: #00e5ff;
+            --system-bg: #03040B;
+            --text-main: #e0f2fe;
+            --text-muted: #94a3b8;
+            --glow: rgba(0, 229, 255, 0.5);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at center top, #0B1021 0%, #03040B 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Ambient Background Glow */
+        body::before {
+            content: '';
+            position: fixed;
+            width: 100vw;
+            height: 100vh;
+            top: 0;
+            left: 0;
+            background: radial-gradient(circle at center, rgba(0, 229, 255, 0.03) 0%, transparent 60%);
+            z-index: -1;
+            pointer-events: none;
+            transition: background 0.5s ease;
+            opacity: var(--bg-opacity, 1);
+        }
+
+        /* TOP HEADER & SEARCH AREA */
+        .top-section {
+            padding: 40px 5% 30px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+            animation: slideDown 0.8s ease-out;
+        }
+
+        .system-notice {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 13px;
+            letter-spacing: 6px;
+            color: var(--system-blue);
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            animation: pulseText 2s infinite;
+        }
+
+        h1 {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 52px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-shadow: 0 0 25px var(--glow);
+            margin: 0 0 5px 0;
+            transition: text-shadow 0.3s ease;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 15px;
+            margin-bottom: 35px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-family: 'Rajdhani', sans-serif;
+            opacity: 0.7;
+        }
+
+        /* SEARCH - Animated Glowing Box */
+        .search-wrapper {
+            width: 100%;
+            max-width: 600px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            margin-top: 10px;
+            transition: max-width 0.5s cubic-bezier(0.25, 1.5, 0.5, 1);
+        }
+
+        .search-wrapper::before,
+        .search-wrapper::after {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, transparent 5%, var(--system-blue) 50%, transparent 95%);
+            background-size: 200% 200%;
+            z-index: -1;
+            border-radius: 12px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .search-wrapper::after {
+            filter: blur(15px);
+        }
+
+        .search-wrapper:hover::before,
+        .search-wrapper:hover::after,
+        .search-wrapper:focus-within::before,
+        .search-wrapper:focus-within::after {
+            opacity: 1;
+            animation: borderPulse 3s ease infinite;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 20px 30px;
+            background: rgba(5, 10, 20, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 22px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 300;
+            transition: all 0.4s ease;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: transparent;
+            background: rgba(5, 10, 20, 0.95);
+        }
+
+        .search-input::placeholder {
+            color: rgba(255, 255, 255, 0.3);
+            font-weight: 300;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 16px;
+        }
+
+        /* RESULTS AREA - Full Width Masonry/Grid */
+        .main-content {
+            flex: 1;
+            width: 100%;
+            padding: 0 5% 120px;
+            /* Bottom padding for rank panel */
+            display: flex;
+            flex-direction: column;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 25px;
+            width: 100%;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .system-message {
+            margin: 60px auto;
+            font-family: 'Rajdhani', sans-serif;
+            color: rgba(255, 255, 255, 0.2);
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            font-size: 20px;
+            text-align: center;
+            grid-column: 1 / -1;
+        }
+
+        .system-message.active {
+            color: var(--system-blue);
+            animation: pulseText 2s infinite;
+        }
+
+        /* BORDERLESS RESULT CARDS */
+        .result-card {
+            padding: 25px;
+            text-decoration: none;
+            color: var(--text-main);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            animation: fadeInUp 0.5s ease-out both;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            position: relative;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, transparent 100%);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .result-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 30px;
+            height: 2px;
+            background: var(--system-blue);
+            transition: width 0.3s ease;
+        }
+
+        .result-card:hover {
+            transform: translateY(-5px);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, transparent 100%);
+        }
+
+        .result-card:hover::before {
+            width: 100%;
+            box-shadow: 0 2px 15px var(--glow);
+        }
+
+        .result-title {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 24px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 12px;
+            line-height: 1.2;
+        }
+
+        .result-card:hover .result-title {
+            color: var(--system-blue);
+            text-shadow: 0 0 10px var(--glow);
+        }
+
+        .result-snippet {
+            font-size: 15px;
+            color: var(--text-muted);
+            line-height: 1.6;
+            flex-grow: 1;
+            font-weight: 300;
+        }
+
+        .result-snippet .searchmatch {
+            color: var(--system-blue);
+            font-weight: 500;
+        }
+
+        .result-meta {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.3);
+            text-transform: uppercase;
+            display: flex;
+            justify-content: space-between;
+            letter-spacing: 1px;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 2px solid rgba(255, 255, 255, 0.05);
+            border-top-color: var(--system-blue);
+            border-radius: 50%;
+            animation: spin 1s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite;
+            margin: 80px auto 20px;
+            grid-column: 1 / -1;
+        }
+
+        /* FLOAT RANK HUD - FIXED TOP RIGHT / CORNERS */
+        .hud-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 0 40px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            z-index: 100;
+            pointer-events: none;
+            /* Let clicks pass through */
+        }
+
+        .hud-element {
+            pointer-events: auto;
+            /* Re-enable clicks on HUD itself if needed */
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Left Side - Rank */
+        .hud-rank {
+            align-items: flex-start;
+            animation: slideInLeft 0.8s ease-out 0.4s both;
+        }
+
+        .hud-label {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            opacity: 0.6;
+            margin-bottom: -5px;
+        }
+
+        .rank-letter {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 80px;
+            font-weight: 700;
+            line-height: 1;
+            color: var(--system-blue);
+            text-shadow: 0 0 30px var(--glow);
+        }
+
+        /* Right Side - Stats */
+        .hud-stats {
+            align-items: flex-end;
+            text-align: right;
+            animation: slideInRight 0.8s ease-out 0.4s both;
+        }
+
+        .stat-line {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 18px;
+            font-weight: 500;
+            color: #fff;
+            letter-spacing: 2px;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .stat-line span.value {
+            font-family: 'Inter', sans-serif;
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--system-blue);
+            text-shadow: 0 0 15px var(--glow);
+            min-width: 40px;
+        }
+
+        /* Top Right - Timer */
+        .hud-timer-container {
+            position: fixed;
+            top: 30px;
+            right: 40px;
+            text-align: right;
+            pointer-events: none;
+            z-index: 100;
+            animation: slideDown 0.8s ease-out 0.2s both;
+        }
+
+        .timer-val {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 36px;
+            font-weight: 700;
+            color: #fff;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timer-val span {
+            font-size: 20px;
+            color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Subtle Progress Bar attached to bottom edge */
+        .screen-progress {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.05);
+            z-index: 1000;
+        }
+
+        .screen-progress-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--system-blue);
+            box-shadow: 0 -2px 10px var(--glow);
+            transition: width 1s linear, background-color 0.5s ease;
+        }
+
+        /* Animations */
+        @keyframes pulseText {
+
+            0%,
+            100% {
+                opacity: 0.5;
+            }
+
+            50% {
+                opacity: 1;
+                text-shadow: 0 0 15px var(--glow);
+            }
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-40px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(40px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes borderPulse {
+            0% {
+                background-position: 0% 50%;
+                opacity: 0.5;
+            }
+
+            50% {
+                background-position: 100% 50%;
+                opacity: 1;
+            }
+
+            100% {
+                background-position: 0% 50%;
+                opacity: 0.5;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hud-container {
+                padding: 0 20px 20px;
+            }
+
+            .rank-letter {
+                font-size: 60px;
+            }
+
+            h1 {
+                font-size: 40px;
+            }
+
+            .search-input {
+                font-size: 20px;
+            }
+
+            .stat-line {
+                font-size: 14px;
+            }
+
+            .stat-line span.value {
+                font-size: 20px;
+            }
+
+            .hud-timer-container {
+                top: 20px;
+                right: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="hud-timer-container">
+        <div class="hud-label">Restore In</div>
+        <div class="timer-val" id="countdown">10<span>s</span></div>
+    </div>
+
+    <div class="top-section">
+        <span class="system-notice" id="sysNotice">[ SYSTEM LINK ESTABLISHED ]</span>
+        <h1 id="mainTitle">SOLO WEB</h1>
+        <div class="subtitle">Global Archive Access</div>
+
+        <div class="search-wrapper">
+            <input type="text" class="search-input" id="query" placeholder="Enter query..." autocomplete="off"
+                onkeypress="handleKeyPress(event)" autofocus>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="results-grid" id="results">
+            <div class="system-message">Awaiting Input...</div>
+        </div>
+    </div>
+
+    <!-- FIXED HUD (Bottom Left & Right) -->
+    <div class="hud-container" id="hudContainer">
+        <div class="hud-element hud-rank">
+            <span class="hud-label">Class Rank</span>
+            <div class="rank-letter" id="rank">F</div>
+        </div>
+
+        <div class="hud-element hud-stats">
+            <div class="stat-line">
+                LEVEL <span class="value" id="level">0</span>
+            </div>
+            <div class="stat-line">
+                QUERIES <span class="value" id="stars">0</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="screen-progress">
+        <div class="screen-progress-bar" id="progressBar"></div>
+    </div>
+
+    <script>
+        /* SYSTEM VARIABLES */
+        let stars = 0;
+        let level = 0;
+        let rankIndex = 0;
+        let countdown = 10;
+        let timer = null;
+
+        /* RANKS (Weak → Powerful) */
+        const ranks = ["F", "E", "D", "C", "B", "A", "S", "SS", "SSS", "MONARCH"];
+
+        /* Premium Rank Colors */
+        const colors = [
+            "#64748b",   // F - Slate
+            "#84cc16",   // E - Lime
+            "#22c55e",   // D - Green
+            "#0ea5e9",   // C - Sky Blue
+            "#3b82f6",   // B - Blue
+            "#a855f7",   // A - Purple
+            "#eab308",   // S - Gold
+            "#f97316",   // SS - Orange
+            "#ef4444",   // SSS - Red
+            "#ffffff"    // Monarch - Pure White
+        ];
+
+        const glows = [
+            "rgba(100, 116, 139, 0.4)",
+            "rgba(132, 204, 22, 0.4)",
+            "rgba(34, 197, 94, 0.4)",
+            "rgba(14, 165, 233, 0.4)",
+            "rgba(59, 130, 246, 0.4)",
+            "rgba(168, 85, 247, 0.4)",
+            "rgba(234, 179, 8, 0.4)",
+            "rgba(249, 115, 22, 0.4)",
+            "rgba(239, 68, 68, 0.4)",
+            "rgba(255, 255, 255, 0.6)"
+        ];
+
+        /* START TIMER */
+        function startTimer() {
+            if (timer !== null) return;
+
+            timer = setInterval(() => {
+                countdown--;
+                document.getElementById("countdown").innerHTML = countdown + "<span>s</span>";
+
+                let percent = ((10 - countdown) / 10) * 100;
+                document.getElementById("progressBar").style.width = percent + "%";
+
+                if (countdown <= 0) {
+                    stars++;
+                    countdown = 10;
+                    updateStats();
+
+                    // Subtle pulse on stats
+                    const valElements = document.querySelectorAll('.value');
+                    valElements.forEach(el => {
+                        el.style.transform = "scale(1.1)";
+                        setTimeout(() => el.style.transform = "scale(1)", 200);
+                    });
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timer);
+            timer = null;
+        }
+
+        document.addEventListener("visibilitychange", function () {
+            if (document.hidden) stopTimer();
+            else startTimer();
+        });
+
+        /* UPDATE STATS */
+        function updateStats() {
+            level = Math.floor(stars / 20);
+
+            if (stars >= (rankIndex + 1) * 30 && rankIndex < ranks.length - 1) {
+                rankIndex++;
+                triggerRankUpEffect();
+            }
+
+            let color = colors[rankIndex];
+            let glow = glows[rankIndex];
+
+            // Update CSS Variables globally
+            document.documentElement.style.setProperty('--system-blue', color);
+            document.documentElement.style.setProperty('--glow', glow);
+
+            // Update Ambient Background specific to monarch
+            if (ranks[rankIndex] === "MONARCH") {
+                document.body.style.background = "radial-gradient(circle at center top, #1a0033 0%, #03040B 100%)";
+                document.documentElement.style.setProperty('--glow', 'rgba(168, 85, 247, 0.8)');
+                document.getElementById("rank").style.textShadow = "0 0 30px #fff, 0 0 60px #a855f7";
+            }
+
+            const rankEl = document.getElementById("rank");
+            rankEl.innerText = ranks[rankIndex];
+            rankEl.style.color = color;
+
+            document.getElementById("progressBar").style.background = color;
+
+            document.getElementById("stars").innerText = stars;
+            document.getElementById("level").innerText = level;
+
+            // Make the ambient body glow match the rank
+            document.documentElement.style.setProperty('--bg-opacity', '0.05');
+            setTimeout(() => {
+                let bgGlow = `radial-gradient(circle at center, ${glow.replace('0.4', '0.05')} 0%, transparent 70%)`;
+                document.styleSheets[0].insertRule(`body::before { background: ${bgGlow} !important; }`, document.styleSheets[0].cssRules.length);
+            }, 10);
+        }
+
+        function triggerRankUpEffect() {
+            showSystemNotification("[ EVOLUTION COMPLETE ]");
+
+            // Massive flash effect
+            const flash = document.createElement('div');
+            flash.style.position = 'fixed';
+            flash.style.top = '0'; flash.style.left = '0';
+            flash.style.width = '100vw'; flash.style.height = '100vh';
+            flash.style.backgroundColor = colors[rankIndex];
+            flash.style.zIndex = '9999';
+            flash.style.opacity = '0.5';
+            flash.style.pointerEvents = 'none';
+            flash.style.transition = 'opacity 1s ease-out';
+            document.body.appendChild(flash);
+
+            setTimeout(() => flash.style.opacity = '0', 50);
+            setTimeout(() => flash.remove(), 1050);
+        }
+
+        function showSystemNotification(msg) {
+            const notice = document.getElementById('sysNotice');
+            const oldText = "[ SYSTEM LINK ESTABLISHED ]";
+            notice.innerText = msg;
+            notice.classList.add('active');
+
+            setTimeout(() => {
+                notice.innerText = oldText;
+                notice.classList.remove('active');
+            }, 3000);
+        }
+
+        /* FETCH NATIVE RESULTS */
+        async function executeSystemSearch() {
+            const inputEl = document.getElementById("query");
+            let q = inputEl.value.trim();
+            if (q === "") return;
+
+            const resultsContainer = document.getElementById("results");
+
+            // Show Loading State spanning full width
+            resultsContainer.innerHTML = '<div class="loading-spinner"></div><div class="system-message active">ACCESSING ARCHIVES...</div>';
+
+            stars += 2;
+            updateStats();
+
+            // Shrink the UI slightly after searching to focus on results
+            inputEl.style.fontSize = "18px";
+            inputEl.style.padding = "15px 20px";
+            document.querySelector('.search-wrapper').style.maxWidth = "500px";
+            document.querySelector('.top-section').style.paddingTop = "20px";
+            document.getElementById('mainTitle').style.fontSize = "32px";
+
+            try {
+                const url = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&utf8=&format=json&origin=*`;
+                const response = await fetch(url);
+                const data = await response.json();
+
+                setTimeout(() => renderResults(data.query.search), 400);
+
+            } catch (err) {
+                resultsContainer.innerHTML = `<div class="system-message" style="color: #ef4444; text-shadow: 0 0 15px rgba(239, 68, 68, 0.5);">[ ERROR: SIGNAL LOST ]</div>`;
+            }
+        }
+
+        function renderResults(records) {
+            const resultsContainer = document.getElementById("results");
+            resultsContainer.innerHTML = "";
+
+            if (!records || records.length === 0) {
+                resultsContainer.innerHTML = '<div class="system-message">0 TARGETS ACQUIRED</div>';
+                return;
+            }
+
+            records.forEach((record, index) => {
+                const delay = index * 0.05; // Faster cascade
+
+                const card = document.createElement("a");
+                card.className = "result-card";
+                card.href = `https://en.wikipedia.org/?curid=${record.pageid}`;
+                card.target = "_blank";
+                card.style.animationDelay = `${delay}s`;
+
+                card.innerHTML = `
+                <div class="result-title">${record.title}</div>
+                <div class="result-snippet">${record.snippet}...</div>
+                <div class="result-meta">
+                    <span>ID: ${record.pageid}</span>
+                    <span>SIZE: ${record.wordcount}</span>
+                </div>
+            `;
+                resultsContainer.appendChild(card);
+            });
+
+            showSystemNotification(`[ ACQUIRED: ${records.length} TARGETS ]`);
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') {
+                executeSystemSearch();
+                document.getElementById("query").blur(); // Hide keyboard on mobile
+            }
+        }
+
+        /* INITIALIZE */
+        let percent = ((10 - countdown) / 10) * 100;
+        document.getElementById("progressBar").style.width = percent + "%";
+
+        updateStats();
+        startTimer();
+
+    </script>
+
+</body>
+
+</html>
